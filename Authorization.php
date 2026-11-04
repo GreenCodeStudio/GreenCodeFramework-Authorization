@@ -40,9 +40,20 @@ class Authorization
         }
     }
 
+    static public function usernameExists(string $username)
+    {
+        $userRepository = new UserRepository();
+        $userData = $userRepository->getByUsername($username, true);
+        return !empty($userData);
+    }
+
     private static function checkPassword($userData, $password)
     {
-        return $userData->password === self::hashPassword($password, $userData->salt);
+        if (str_starts_with($userData->password, '$2y$')) {//bcrypt
+            return password_verify($password, $userData->password);
+        } else {
+            return $userData->password === self::hashPassword($password, $userData->salt);
+        }
     }
 
     public static function hashPassword(string $password, string $salt)
@@ -120,12 +131,12 @@ class Authorization
     {
         $mail = new \Core\MailSender();
         $mail->Subject = 'Resetowanie hasła';
-        $user= (new UserRepository())->getByUsername($mailAddress);
-        if(empty($user))
+        $user = (new UserRepository())->getByUsername($mailAddress);
+        if (empty($user))
             return;
         $mail->AddAddress($user->mail);
         $mail->isHTML(true);
-        $code=rand(100000,999999);
+        $code = rand(100000, 999999);
         $expiration = new \DateTime();
         $expiration->add(new \DateInterval('PT1H'));
         (new UserRepository())->setResetPasswordCode($user->id, $code, $expiration);
@@ -133,18 +144,20 @@ class Authorization
         $mail->Body = 'Kod do resetowania hasła: <strong>'.$code.'</strong><br><br>Alternatywnie możesz kliknąć w link <a href="'.htmlspecialchars($link).'">'.htmlspecialchars($link).'</a>';
         $mail->Send();
     }
-    public static function resetPassword2(string $mailAddress, int $code, string $newPassword){
 
-        $user= (new UserRepository())->getByUsernameForPasswordReset($mailAddress);
-        if(empty($user))
+    public static function resetPassword2(string $mailAddress, int $code, string $newPassword)
+    {
+
+        $user = (new UserRepository())->getByUsernameForPasswordReset($mailAddress);
+        if (empty($user))
             throw new Exception();
-        if($user->reset_password_code !== $code)
+        if ($user->reset_password_code !== $code)
             throw new Exception();
-        if($user->reset_password_expire <(new \DateTime())->format('Y-m-d H:i:s'))
+        if ($user->reset_password_expire < (new \DateTime())->format('Y-m-d H:i:s'))
             throw new Exception();
 
         (new User())->changePassword($user->id, $newPassword);
-}
+    }
 
 
     public function refreshUserData()

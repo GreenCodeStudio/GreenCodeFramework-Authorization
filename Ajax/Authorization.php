@@ -16,6 +16,11 @@ class Authorization extends PageAjaxController
         \Authorization\Authorization::login($username, $password);
     }
 
+    public function usernameExists(string $username)
+    {
+        return \Authorization\Authorization::usernameExists($username);
+    }
+
     public function logout()
     {
         \Authorization\Authorization::logout();
