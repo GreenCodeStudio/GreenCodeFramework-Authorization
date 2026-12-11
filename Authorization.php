@@ -66,7 +66,7 @@ class Authorization
         unset($userData->salt);
         unset($userData->password);
         $token = static::generateToken();
-        $userData->permissions = new Permissions($userData->id);
+        $userData->permissions = new Permissions((new UserRepository())->getPermissions($userData->id));
         $userData->preferences = (new UserPreferences())->getByUserIdShort($userData->id);
         (new AuthorizationRepository($_ENV['host'] ?? $_SERVER['HTTP_HOST']))->Insert($token, $userData);
         $isCordova = isset($_GET['cordova']) || (isset($_COOKIE['cordova']) && $_COOKIE['cordova'] == 1);
@@ -159,6 +159,13 @@ class Authorization
         (new User())->changePassword($user->id, $newPassword);
     }
 
+    public static function loginAsApp(mixed $application)
+    {
+        self::$userData = $application;
+        self::$userData->permissions = new Permissions(self::$userData->permissions);
+        self::$isUserDataRead = true;
+    }
+
 
     public function refreshUserData()
     {
@@ -169,7 +176,7 @@ class Authorization
             $userData = $userRepository->getById($user->id, true);
             if (empty($userData))
                 continue;
-            $userData->permissions = new Permissions($user->id);
+            $userData->permissions = new Permissions((new UserRepository())->getPermissions($user->id));
             $userData->preferences = (new UserPreferences())->getByUserIdShort($user->id);
             $authorizationRepository->Update($user->token, $userData);
         }

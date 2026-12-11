@@ -10,9 +10,9 @@ class Permissions
 {
     protected $data = [];
 
-    public function __construct(int $userId)
+    public function __construct($data)
     {
-        $this->data = (new UserRepository())->getPermissions($userId);
+        $this->data = $data;
     }
 
     static function readStructure()
@@ -47,7 +47,9 @@ class Permissions
     {
         return isset($this->data[$group]) && isset($this->data[$group][$permission]) && $this->data[$group][$permission];
     }
-    public function getAsArray(){
+
+    public function getAsArray()
+    {
         return $this->data;
     }
 }
