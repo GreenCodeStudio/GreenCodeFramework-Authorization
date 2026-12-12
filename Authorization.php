@@ -21,6 +21,7 @@ class Authorization
     const salt = 'l(vu$bL2';
     static private $userData = null;
     static private $isUserDataRead = false;
+    private static bool $isApplicationMode=false;
 
     /**
      * @throws Exceptions\BadAuthorizationException
@@ -100,7 +101,7 @@ class Authorization
 
     static public function getUserData()
     {
-        if (!self::$isUserDataRead) {
+        if (!self::$isUserDataRead && !self::$isApplicationMode) {
             if (empty($_COOKIE['login']))
                 return null;
 
@@ -164,6 +165,13 @@ class Authorization
         self::$userData = $application;
         self::$userData->permissions = new Permissions(self::$userData->permissions);
         self::$isUserDataRead = true;
+    }
+
+    public static function setApplicationMode()
+    {
+        self::$isApplicationMode=true;
+        self::$userData=null;
+        self::$isUserDataRead = false;
     }
 
 
